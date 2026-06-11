@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Koekjesbarometer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+    .container { background: #fff; border-radius: 16px; border: 0.5px solid rgba(0,0,0,0.1); padding: 2rem; max-width: 660px; width: 100%; }
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+    .subtitel { font-size: 14px; color: #888780; margin-bottom: 1.75rem; }
+
+    /* Zoekbalk */
+    .zoek-wrap { position: relative; margin-bottom: 1.5rem; }
+    .zoek-input {
+      width: 100%; font-size: 15px; padding: 10px 14px 10px 38px;
+      border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.2);
+      background: #fff; color: #1a1a18; outline: none; font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .zoek-input:focus { border-color: #BA7517; }
+    .zoek-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #888780; font-size: 16px; pointer-events: none; }
+    .zoek-resultaten {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: #fff; border: 0.5px solid rgba(0,0,0,0.15);
+      border-radius: 10px; z-index: 100; overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      display: none;
+    }
+    .zoek-item {
+      padding: 10px 14px; cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 0.5px solid rgba(0,0,0,0.06);
+      transition: background 0.1s;
+    }
+    .zoek-item:last-child { border-bottom: none; }
+    .zoek-item:hover { background: #faf9f5; }
+    .zoek-item-naam { color: #1a1a18; }
+    .zoek-item-merk { font-size: 12px; color: #888780; }
+    .zoek-badge { font-size: 11px; padding: 2px 8px; border-radius: 5px; font-weight: 500; }
+
+    .sectie-titel {
+      font-size: 11px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.06em; color: #B4B2A9; margin: 1.5rem 0 0.75rem;
+    }
+    .vraag { margin-bottom: 1.1rem; }
+    .vraag-label { font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 7px; display: block; }
+    .opties { display: flex; flex-wrap: wrap; gap: 7px; }
+    .optie {
+      cursor: pointer; font-size: 13px; padding: 5px 13px;
+      border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.18);
+      color: #5F5E5A; background: transparent; transition: all 0.12s; font-family: inherit;
+    }
+    .optie:hover { background: #f5f4f0; }
+    .optie.gekozen { border-color: #BA7517; color: #633806; background: #FAEEDA; }
+
+    hr { border: none; border-top: 0.5px solid rgba(0,0,0,0.08); margin: 1.25rem 0; }
+
+    /* Resultaat */
+    .resultaat-kaart {
+      background: #fafaf8; border: 0.5px solid rgba(0,0,0,0.1);
+      border-radius: 12px; padding: 1.25rem; margin-top: 1.5rem; display: none;
+    }
+    .score-rij { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+    .score-getal { font-size: 32px; font-weight: 500; }
+    .score-naam { font-size: 14px; color: #888780; }
+    .barometer { width: 100%; height: 22px; border-radius: 11px; background: #E8E7E2; overflow: hidden; margin: 10px 0 4px; }
+    .baro-fill { height: 100%; border-radius: 11px; transition: width 0.45s cubic-bezier(.4,0,.2,1), background 0.45s; width: 0%; }
+    .schaal-labels { display: flex; justify-content: space-between; font-size: 11px; color: #888780; margin-bottom: 10px; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .detail-item { background: #fff; border: 0.5px solid rgba(0,0,0,0.08); border-radius: 8px; padding: 8px 12px; }
+    .detail-label { font-size: 11px; color: #888780; margin-bottom: 3px; }
+    .detail-pips { display: flex; gap: 3px; margin-bottom: 2px; }
+    .pip { width: 10px; height: 10px; border-radius: 50%; background: #E8E7E2; }
+    .pip.on { background: currentColor; }
+
+    .niveau-badge { display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 6px; margin-bottom: 6px; }
+    .niveau-tekst { font-size: 13px; color: #5F5E5A; margin-bottom: 12px; line-height: 1.5; }
+
+    .vergelijk-wrap { display: none; }
+    .vergelijk-titel { font-size: 11px; color: #888780; margin: 14px 0 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+    .vergelijk-lijst { display: flex; flex-direction: column; gap: 7px; }
+    .verg-rij { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .verg-naam { min-width: 140px; color: #5F5E5A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .verg-balk-wrap { flex: 1; height: 10px; background: #E8E7E2; border-radius: 5px; overflow: hidden; }
+    .verg-balk { height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+    .verg-score { min-width: 36px; text-align: right; font-weight: 500; color: #1a1a18; font-size: 13px; }
+
+    .reset-btn { font-size: 12px; color: #888780; cursor: pointer; background: none; border: none; padding: 0; margin-top: 14px; text-decoration: underline; font-family: inherit; }
+    .reset-btn:hover { color: #1a1a18; }
+    .footer { text-align: center; font-size: 12px; color: #B4B2A9; margin-top: 2rem; }
+
+    .naam-handmatig { width: 100%; font-size: 15px; padding: 10px 14px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.2); background: #fff; color: #1a1a18; outline: none; font-family: inherit; transition: border-color 0.15s; margin-bottom: 0.5rem; }
+    .naam-handmatig:focus { border-color: #BA7517; }
+    .handmatig-hint { font-size: 12px; color: #B4B2A9; margin-bottom: 1.25rem; }
+
+    /* Open Food Facts / foto sectie */
+    .off-sectie { background: #fafaf8; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .off-titel { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #B4B2A9; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .off-zoek-rij { display: flex; gap: 8px; }
+    .off-zoek-input { flex: 1; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.2); background: #fff; color: #1a1a18; outline: none; font-family: inherit; }
+    .off-zoek-input:focus { border-color: #BA7517; }
+    .off-btn { font-size: 13px; padding: 8px 16px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.2); background: #1a1a18; color: #fff; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .off-btn:hover { background: #333; }
+    .off-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .off-resultaten { margin-top: 10px; display: none; }
+    .off-product-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.1); margin-bottom: 6px; cursor: pointer; background: #fff; transition: background 0.1s; }
+    .off-product-item:hover { background: #faf9f5; }
+    .off-product-foto { width: 52px; height: 52px; object-fit: contain; border-radius: 6px; background: #f5f4f0; flex-shrink: 0; }
+    .off-product-foto-placeholder { width: 52px; height: 52px; border-radius: 6px; background: #f5f4f0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .off-product-naam { font-size: 14px; color: #1a1a18; font-weight: 500; }
+    .off-product-sub { font-size: 12px; color: #888780; margin-top: 2px; }
+    .off-product-badge { font-size: 11px; padding: 2px 8px; border-radius: 5px; font-weight: 500; margin-left: auto; flex-shrink: 0; }
+    .off-status { font-size: 13px; color: #888780; margin-top: 8px; text-align: center; }
+    .koek-foto-wrap { margin-bottom: 12px; display: none; align-items: center; gap: 14px; }
+    .koek-foto { width: 80px; height: 80px; object-fit: contain; border-radius: 10px; background: #f5f4f0; border: 0.5px solid rgba(0,0,0,0.08); }
+    .koek-voeding { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+    .voeding-item { background: #fff; border: 0.5px solid rgba(0,0,0,0.08); border-radius: 8px; padding: 7px 10px; text-align: center; }
+    .voeding-label { font-size: 10px; color: #888780; margin-bottom: 2px; }
+    .voeding-waarde { font-size: 14px; font-weight: 500; color: #1a1a18; }
+
+  
+    /* ---- Tabs ---- */
+    .tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 10px; overflow: hidden; }
+    .tab-btn { flex: 1; padding: 10px 8px; font-size: 13px; font-weight: 500; background: transparent; border: none; cursor: pointer; color: #888780; font-family: inherit; transition: all 0.15s; border-right: 0.5px solid rgba(0,0,0,0.1); }
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn:hover { background: #faf9f5; color: #1a1a18; }
+    .tab-btn.actief { background: #1a1a18; color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.actief { display: block; }
+
+    /* ---- Vergelijk ---- */
+    .verg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+    .verg-slot { background: #fafaf8; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem; min-height: 80px; }
+    .verg-slot-leeg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; border: 0.5px dashed rgba(0,0,0,0.18); background: transparent; }
+    .verg-slot-leeg:hover { background: #faf9f5; }
+    .verg-slot-leeg-icon { font-size: 22px; }
+    .verg-slot-leeg-txt { font-size: 12px; color: #888780; }
+    .verg-slot-naam { font-size: 14px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; }
+    .verg-slot-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 5px; }
+    .verg-slot-clear { font-size: 11px; color: #B4B2A9; cursor: pointer; background: none; border: none; font-family: inherit; margin-top: 6px; text-decoration: underline; display: block; }
+    .verg-canvas-wrap { background: #fafaf8; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+    .verg-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .verg-stat-rij { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+    .verg-stat-rij:last-child { border-bottom: none; }
+    .verg-stat-label { color: #888780; }
+    .verg-stat-val { font-weight: 500; }
+
+    /* ---- Willekeurig ---- */
+    .random-wrap { text-align: center; padding: 1rem 0; }
+    .random-btn { font-size: 15px; padding: 12px 28px; border-radius: 10px; border: 0.5px solid rgba(0,0,0,0.15); background: #1a1a18; color: #fff; cursor: pointer; font-family: inherit; font-weight: 500; transition: background 0.15s; }
+    .random-btn:hover { background: #333; }
+    .random-kaart { background: #fafaf8; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1.25rem; margin-top: 1.25rem; display: none; text-align: left; }
+    .random-naam { font-size: 18px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; }
+    .random-merk { font-size: 13px; color: #888780; margin-bottom: 12px; }
+
+    /* ---- Stemmen ---- */
+    .stem-wrap { margin-top: 12px; padding-top: 12px; border-top: 0.5px solid rgba(0,0,0,0.08); }
+    .stem-vraag { font-size: 13px; color: #5F5E5A; margin-bottom: 8px; }
+    .stem-btns { display: flex; gap: 8px; }
+    .stem-btn { flex: 1; padding: 8px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.15); background: transparent; font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .stem-btn:hover { background: #f5f4f0; }
+    .stem-btn.eens { border-color: #3B6D11; color: #27500A; background: #EAF3DE; }
+    .stem-btn.oneens { border-color: #993C1D; color: #712B13; background: #FAECE7; }
+    .stem-resultaat { margin-top: 10px; }
+    .stem-balk-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+    .stem-balk-outer { flex: 1; height: 8px; background: #E8E7E2; border-radius: 4px; overflow: hidden; }
+    .stem-balk-inner { height: 100%; border-radius: 4px; transition: width 0.4s; }
+    .stem-totaal { font-size: 11px; color: #B4B2A9; }
+
+    /* ---- Zoekveld in vergelijk tab ---- */
+    .verg-zoek-wrap { position: relative; margin-bottom: 10px; }
+    .verg-zoek-input { width: 100%; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.2); background: #fff; color: #1a1a18; outline: none; font-family: inherit; }
+    .verg-zoek-input:focus { border-color: #BA7517; }
+    .verg-zoek-dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 10px; z-index: 100; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.08); display: none; max-height: 200px; overflow-y: auto; }
+    .verg-zoek-item { padding: 9px 14px; cursor: pointer; font-size: 13px; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+    .verg-zoek-item:last-child { border-bottom: none; }
+    .verg-zoek-item:hover { background: #faf9f5; }
+
+  
+    /* ---- Koek van de dag ---- */
+    .dag-hero { background: linear-gradient(135deg, #FAEEDA 0%, #EAF3DE 100%); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; position: relative; overflow: hidden; }
+    .dag-datum { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: #BA7517; margin-bottom: 8px; }
+    .dag-naam { font-size: 24px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; line-height: 1.2; }
+    .dag-merk { font-size: 14px; color: #888780; margin-bottom: 14px; }
+    .dag-badge-rij { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .dag-score-groot { font-size: 36px; font-weight: 500; }
+    .dag-beschrijving { font-size: 13px; color: #5F5E5A; line-height: 1.6; }
+    .dag-baro { width: 100%; height: 10px; border-radius: 5px; background: rgba(0,0,0,0.1); overflow: hidden; margin: 12px 0 4px; }
+    .dag-baro-fill { height: 100%; border-radius: 5px; }
+    .dag-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 1rem; }
+    .dag-stat { background: rgba(255,255,255,0.7); border-radius: 8px; padding: 8px 10px; text-align: center; }
+    .dag-stat-label { font-size: 10px; color: #888780; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .dag-stat-val { font-size: 15px; font-weight: 500; color: #1a1a18; }
+    .dag-spider-wrap { background: #fff; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; border: 0.5px solid rgba(0,0,0,0.08); }
+    .dag-countdown { text-align: center; font-size: 12px; color: #B4B2A9; margin-top: 8px; }
+    .dag-streak { background: #fff; border: 0.5px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 12px 14px; margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+    .dag-streak-icon { font-size: 22px; }
+    .dag-streak-txt { font-size: 13px; color: #5F5E5A; }
+    .dag-streak-getal { font-size: 18px; font-weight: 500; color: #BA7517; }
+    .dag-history { margin-top: 1rem; }
+    .dag-history-titel { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #B4B2A9; margin-bottom: 8px; }
+    .dag-history-rij { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); font-size: 13px; }
+    .dag-history-rij:last-child { border-bottom: none; }
+    .dag-history-datum { min-width: 70px; color: #B4B2A9; font-size: 11px; }
+    .dag-history-naam { flex: 1; color: #1a1a18; }
+    .dag-history-score { font-weight: 500; }
+
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js">
+
+// ============================================================
+// TABS
+// ============================================================
+function openTab(naam) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('actief'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('actief'));
+  document.getElementById('tab-' + naam).classList.add('actief');
+  // Match tab button by onclick attr
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + naam + "'")) {
+      b.classList.add('actief');
+    }
+  });
+  if (naam === 'dagkoek') renderDagKoek();
+}
+
+// ============================================================
+// WILLEKEURIGE KOEK
+// ============================================================
+function toonRandomKoek() {
+  const k = koekDB[Math.floor(Math.random() * koekDB.length)];
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt, tekst } = getNiveau(pct);
+
+  const kaart = document.getElementById('random-kaart');
+  kaart.style.display = 'block';
+
+  // Spider data
+  const labels = ['Lagen','Vulling','Coating','Smaak','Balans','Textuur'];
+  const vals = [k.lagen/4, k.vulling/3, k.coating/3, k.smaak/4, k.balans/3, k.textuur/3].map(v => Math.round(v*100));
+
+  kaart.innerHTML = `
+    <div class="random-naam">${k.naam}</div>
+    <div class="random-merk">${k.merk}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};">${niveau}</span>
+      <span style="font-size:20px;font-weight:500;color:${kleur};">${pct}%</span>
+    </div>
+    <div style="background:#fff;border:0.5px solid rgba(0,0,0,0.08);border-radius:10px;padding:10px;margin-bottom:12px;">
+      <canvas id="random-spider" height="220"></canvas>
+    </div>
+    <p style="font-size:13px;color:#5F5E5A;">${tekst}</p>
+    <div class="stem-wrap" style="display:block;margin-top:12px;">
+      <div class="stem-vraag">Ben je het eens met deze score?</div>
+      <div class="stem-btns">
+        <button class="stem-btn" onclick="stemRandom('eens','${k.naam}',${pct})">👍 Eens</button>
+        <button class="stem-btn" onclick="stemRandom('oneens','${k.naam}',${pct})">👎 Oneens</button>
+      </div>
+      <div id="random-stem-result"></div>
+    </div>`;
+
+  setTimeout(() => tekenSpider('random-spider', labels, vals, kleur, null, null), 50);
+}
+
+function stemRandom(keuze, naam, pct) {
+  const key = 'stem_' + naam.replace(/\s+/g,'_');
+  const opgeslagen = JSON.parse(localStorage.getItem(key) || '{"eens":0,"oneens":0}');
+  opgeslagen[keuze]++;
+  localStorage.setItem(key, JSON.stringify(opgeslagen));
+  const total = opgeslagen.eens + opgeslagen.oneens;
+  const eensPct = Math.round((opgeslagen.eens / total) * 100);
+  document.getElementById('random-stem-result').innerHTML = stemResultaatHTML(opgeslagen.eens, opgeslagen.oneens, eensPct);
+}
+
+// ============================================================
+// STEMMEN (in score tab)
+// ============================================================
+const stemData = {};
+
+function stem(keuze) {
+  const naam = document.getElementById('koeknaam').value.trim() || 'onbekend';
+  if (!stemData[naam]) stemData[naam] = { eens: 0, oneens: 0 };
+  stemData[naam][keuze]++;
+
+  const d = stemData[naam];
+  const total = d.eens + d.oneens;
+  const eensPct = Math.round((d.eens / total) * 100);
+
+  document.getElementById('stem-btns').style.display = 'none';
+  document.getElementById('stem-resultaat').style.display = 'block';
+  document.getElementById('stem-resultaat').innerHTML = stemResultaatHTML(d.eens, d.oneens, eensPct);
+}
+
+function stemResultaatHTML(eens, oneens, eensPct) {
+  const total = eens + oneens;
+  return `
+    <div class="stem-balk-wrap">
+      <span style="color:#3B6D11;min-width:30px;">👍 ${eensPct}%</span>
+      <div class="stem-balk-outer">
+        <div class="stem-balk-inner" style="width:${eensPct}%;background:#3B6D11;"></div>
+      </div>
+    </div>
+    <div class="stem-balk-wrap">
+      <span style="color:#993C1D;min-width:30px;">👎 ${100-eensPct}%</span>
+      <div class="stem-balk-outer">
+        <div class="stem-balk-inner" style="width:${100-eensPct}%;background:#993C1D;"></div>
+      </div>
+    </div>
+    <div class="stem-totaal">${total} stem${total !== 1 ? 'men' : ''}</div>`;
+}
+
+// Show stem section when score is shown
+const origBerekenScore = berekenScore;
+// Patch: show stem after score
+function toonStemSectie(naam) {
+  const wrap = document.getElementById('stem-wrap');
+  const btns = document.getElementById('stem-btns');
+  const res = document.getElementById('stem-resultaat');
+  if (!wrap) return;
+  wrap.style.display = 'block';
+  document.getElementById('stem-vraag').textContent = `Ben je het eens met de score van "${naam}"?`;
+  if (stemData[naam] && (stemData[naam].eens + stemData[naam].oneens) > 0) {
+    const d = stemData[naam];
+    const total = d.eens + d.oneens;
+    btns.style.display = 'none';
+    res.style.display = 'block';
+    res.innerHTML = stemResultaatHTML(d.eens, d.oneens, Math.round(d.eens/total*100));
+  } else {
+    btns.style.display = 'flex';
+    res.style.display = 'none';
+  }
+}
+
+// ============================================================
+// VERGELIJKEN
+// ============================================================
+let vergSlots = { a: null, b: null };
+let vergActiefSlot = null;
+let vergChart = null;
+
+function focusVergZoek(slot) {
+  vergActiefSlot = slot;
+  const wrap = document.getElementById('verg-zoek-wrap');
+  wrap.style.display = 'block';
+  const input = document.getElementById('verg-zoek-input');
+  input.value = '';
+  input.placeholder = slot === 'a' ? 'Zoek koek A...' : 'Zoek koek B...';
+  input.focus();
+  document.getElementById('verg-zoek-dropdown').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('verg-zoek-input');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    const dd = document.getElementById('verg-zoek-dropdown');
+    if (q.length < 1) { dd.style.display = 'none'; return; }
+    const matches = koekDB.filter(k =>
+      k.naam.toLowerCase().includes(q) || k.merk.toLowerCase().includes(q)
+    ).slice(0, 8);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(k =>
+      `<div class="verg-zoek-item" onclick="kiesVergKoek('${k.naam.replace(/'/g,"\'")}')">
+        <strong>${k.naam}</strong> <span style="color:#888780;font-size:12px;">${k.merk}</span>
+      </div>`
+    ).join('');
+    dd.style.display = 'block';
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#verg-zoek-wrap')) {
+      document.getElementById('verg-zoek-dropdown').style.display = 'none';
+    }
+  });
+});
+
+function kiesVergKoek(naam) {
+  const k = koekDB.find(k => k.naam === naam);
+  if (!k) return;
+  vergSlots[vergActiefSlot] = k;
+  renderVergSlot(vergActiefSlot, k);
+  document.getElementById('verg-zoek-wrap').style.display = 'none';
+  document.getElementById('verg-zoek-dropdown').style.display = 'none';
+  if (vergSlots.a && vergSlots.b) tekenVergGrafiek();
+}
+
+function renderVergSlot(slot, k) {
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt } = getNiveau(pct);
+  const wrap = document.getElementById('verg-slot-' + slot + '-wrap');
+  wrap.innerHTML = `<div class="verg-slot">
+    <div class="verg-slot-naam">${k.naam}</div>
+    <div style="font-size:12px;color:#888780;margin-bottom:6px;">${k.merk}</div>
+    <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};">${niveau} — ${pct}%</span>
+    <button class="verg-slot-clear" onclick="clearVergSlot('${slot}')">Wissen</button>
+  </div>`;
+}
+
+function clearVergSlot(slot) {
+  vergSlots[slot] = null;
+  const wrap = document.getElementById('verg-slot-' + slot + '-wrap');
+  const letter = slot.toUpperCase();
+  wrap.innerHTML = `<div class="verg-slot verg-slot-leeg" onclick="focusVergZoek('${slot}')">
+    <div class="verg-slot-leeg-icon">🍪</div>
+    <div class="verg-slot-leeg-txt">Kies koek ${letter}</div>
+  </div>`;
+  document.getElementById('verg-grafiek-wrap').style.display = 'none';
+}
+
+const SPIDER_LABELS = ['Lagen','Vulling','Coating','Smaak','Balans','Toevoegingen','Textuur','Ingrediënten'];
+const SPIDER_MAX =    [4,       3,        3,        4,      3,       3,             3,        3];
+
+function koekNaarSpider(k) {
+  return [
+    k.lagen, k.vulling, k.coating, k.smaak,
+    k.balans, k.toevoegingen, k.textuur, k.ingredienten
+  ].map((v, i) => Math.round((v / SPIDER_MAX[i]) * 100));
+}
+
+function tekenVergGrafiek() {
+  const wrap = document.getElementById('verg-grafiek-wrap');
+  wrap.style.display = 'block';
+
+  const a = vergSlots.a;
+  const b = vergSlots.b;
+  const valsA = koekNaarSpider(a);
+  const valsB = koekNaarSpider(b);
+  const rawA = berekenRaw(a), rawB = berekenRaw(b);
+  const pctA = Math.round((rawA/maxTotaal)*100);
+  const pctB = Math.round((rawB/maxTotaal)*100);
+  const { kleur: kleurA } = getNiveau(pctA);
+  const { kleur: kleurB } = getNiveau(pctB);
+
+  const ctx = document.getElementById('verg-canvas').getContext('2d');
+  if (vergChart) vergChart.destroy();
+  vergChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: SPIDER_LABELS,
+      datasets: [
+        {
+          label: a.naam,
+          data: valsA,
+          backgroundColor: kleurA + '22',
+          borderColor: kleurA,
+          borderWidth: 2,
+          pointBackgroundColor: kleurA,
+          pointRadius: 4,
+        },
+        {
+          label: b.naam,
+          data: valsB,
+          backgroundColor: kleurB + '22',
+          borderColor: kleurB,
+          borderWidth: 2,
+          pointBackgroundColor: kleurB,
+          pointRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: 'rgba(0,0,0,0.07)' },
+          pointLabels: { font: { size: 12 }, color: '#5F5E5A' },
+          angleLines: { color: 'rgba(0,0,0,0.07)' },
+        }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, color: '#1a1a18', boxWidth: 14 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } }
+      }
+    }
+  });
+
+  // Stats tabel
+  const statsWrap = document.getElementById('verg-stats');
+  const rows = SPIDER_LABELS.map((lbl, i) => {
+    const winnerA = valsA[i] > valsB[i];
+    const winnerB = valsB[i] > valsA[i];
+    return `<div class="verg-stat-rij">
+      <span class="verg-stat-val" style="color:${winnerA ? kleurA : '#888780'};">${valsA[i]}%</span>
+      <span class="verg-stat-label">${lbl}</span>
+      <span class="verg-stat-val" style="color:${winnerB ? kleurB : '#888780'};">${valsB[i]}%</span>
+    </div>`;
+  });
+  rows.push(`<div class="verg-stat-rij" style="border-top:1px solid rgba(0,0,0,0.1);padding-top:8px;margin-top:4px;">
+    <span class="verg-stat-val" style="font-size:15px;color:${kleurA};">${pctA}%</span>
+    <span class="verg-stat-label" style="font-weight:500;">Totaal</span>
+    <span class="verg-stat-val" style="font-size:15px;color:${kleurB};">${pctB}%</span>
+  </div>`);
+  statsWrap.innerHTML = `
+    <div style="font-size:12px;color:${kleurA};font-weight:500;text-align:center;padding:4px 0;">${a.naam}</div>
+    <div style="font-size:12px;color:${kleurB};font-weight:500;text-align:center;padding:4px 0;">${b.naam}</div>
+    ${rows.join('')}`;
+}
+
+function tekenSpider(canvasId, labels, vals, kleur, kleur2, vals2) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  const datasets = [{
+    label: 'Score',
+    data: vals,
+    backgroundColor: kleur + '22',
+    borderColor: kleur,
+    borderWidth: 2,
+    pointBackgroundColor: kleur,
+    pointRadius: 3,
+  }];
+  if (vals2) datasets.push({
+    label: 'Score B',
+    data: vals2,
+    backgroundColor: kleur2 + '22',
+    borderColor: kleur2,
+    borderWidth: 2,
+    pointBackgroundColor: kleur2,
+    pointRadius: 3,
+  });
+  new Chart(ctx, {
+    type: 'radar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: 'rgba(0,0,0,0.07)' }, pointLabels: { font: { size: 11 }, color: '#5F5E5A' }, angleLines: { color: 'rgba(0,0,0,0.07)' } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+
+
+
+// ============================================================
+// KOEK VAN DE DAG
+// ============================================================
+function getDagKoek() {
+  // Gebruik de datum als seed zodat elke dag dezelfde koek is
+  const now = new Date();
+  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  // Simpele deterministiche hash
+  let h = seed;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = (h >> 16) ^ h;
+  const idx = Math.abs(h) % koekDB.length;
+  return koekDB[idx];
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('dag_history') || '[]'); } catch(e) { return []; }
+}
+
+function saveHistory(k, pct, datumStr) {
+  let history = getHistory();
+  if (!history.find(h => h.datum === datumStr)) {
+    history.unshift({ datum: datumStr, naam: k.naam, merk: k.merk, pct });
+    if (history.length > 7) history = history.slice(0, 7);
+    localStorage.setItem('dag_history', JSON.stringify(history));
+  }
+}
+
+function getStreak() {
+  const history = getHistory();
+  if (!history.length) return 0;
+  const today = formatDatum(new Date());
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 30; i++) {
+    const str = formatDatum(d);
+    if (history.find(h => h.datum === str)) streak++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function formatDatum(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function formatDatumLeesbaar(str) {
+  const [y,m,d] = str.split('-');
+  const namen = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  return parseInt(d) + ' ' + namen[parseInt(m)-1];
+}
+
+function tijdTotMidnacht() {
+  const now = new Date();
+  const morgen = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const diff = morgen - now;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return h + 'u ' + m + 'm';
+}
+
+function renderDagKoek() {
+  const k = getDagKoek();
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt, tekst } = getNiveau(pct);
+
+  const now = new Date();
+  const datumStr = formatDatum(now);
+  const dagNamen = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  const maandNamen = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+  const datumLeesbaar = dagNamen[now.getDay()] + ' ' + now.getDate() + ' ' + maandNamen[now.getMonth()] + ' ' + now.getFullYear();
+
+  saveHistory(k, pct, datumStr);
+  const streak = getStreak();
+  const history = getHistory();
+
+  const spiderVals = koekNaarSpider(k);
+
+  // Stats
+  const aantalIng = ['—','1–4','5–8','9–12','13+'][k.aantalIng] || '—';
+  const prijsLabel = ['—','Goedkoop','Gemiddeld','Duur'][k.prijs] || '—';
+
+  // Stem data voor vandaag
+  const stemKey = 'dagstem_' + datumStr;
+  const dagStemData = JSON.parse(localStorage.getItem(stemKey) || '{"eens":0,"oneens":0,"gestemd":false}');
+
+  const historyHTML = history.length > 1 ? `
+    <div class="dag-history">
+      <div class="dag-history-titel">Afgelopen dagen</div>
+      ${history.slice(1).map(h => {
+        const { kleur: hKleur } = getNiveau(h.pct);
+        return `<div class="dag-history-rij">
+          <span class="dag-history-datum">${formatDatumLeesbaar(h.datum)}</span>
+          <span class="dag-history-naam">${h.naam}</span>
+          <span class="dag-history-score" style="color:${hKleur};">${h.pct}%</span>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+  document.getElementById('dag-inhoud').innerHTML = `
+    ${streak > 1 ? `<div class="dag-streak">
+      <span class="dag-streak-icon">🔥</span>
+      <div>
+        <div class="dag-streak-getal">${streak} dagen op rij</div>
+        <div class="dag-streak-txt">Je bekijkt de koek van de dag elke dag!</div>
+      </div>
+    </div>` : ''}
+
+    <div class="dag-hero">
+      <div class="dag-datum">📅 Koek van de dag — ${datumLeesbaar}</div>
+      <div class="dag-naam">${k.naam}</div>
+      <div class="dag-merk">${k.merk}</div>
+      <div class="dag-badge-rij">
+        <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};padding:4px 12px;border-radius:6px;font-size:12px;">${niveau}</span>
+        <span class="dag-score-groot" style="color:${kleur};">${pct}%</span>
+      </div>
+      <div class="dag-baro"><div class="dag-baro-fill" style="width:${pct}%;background:${kleur};"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#888780;margin-bottom:10px;"><span>Simpel</span><span>Geavanceerd</span></div>
+      <div class="dag-beschrijving">${tekst}</div>
+      <div class="dag-stats">
+        <div class="dag-stat"><div class="dag-stat-label">Ingrediënten</div><div class="dag-stat-val">${aantalIng}</div></div>
+        <div class="dag-stat"><div class="dag-stat-label">Prijs</div><div class="dag-stat-val">${prijsLabel}</div></div>
+        <div class="dag-stat"><div class="dag-stat-label">Lagen</div><div class="dag-stat-val">${k.lagen}</div></div>
+      </div>
+    </div>
+
+    <div class="dag-spider-wrap">
+      <canvas id="dag-spider" height="240"></canvas>
+    </div>
+
+    <div class="stem-wrap" style="display:block;">
+      <div class="stem-vraag">Ben je het eens met de score van vandaag?</div>
+      <div id="dag-stem-btns" style="display:${dagStemData.gestemd ? 'none' : 'flex'};" class="stem-btns">
+        <button class="stem-btn" onclick="stemDag('eens','${datumStr}')">👍 Eens</button>
+        <button class="stem-btn" onclick="stemDag('oneens','${datumStr}')">👎 Oneens</button>
+      </div>
+      <div id="dag-stem-res" style="display:${dagStemData.gestemd ? 'block' : 'none'};">
+        ${dagStemData.gestemd ? stemResultaatHTML(dagStemData.eens, dagStemData.oneens, Math.round(dagStemData.eens/(dagStemData.eens+dagStemData.oneens||1)*100)) : ''}
+      </div>
+    </div>
+
+    <div class="dag-countdown">Nieuwe koek van de dag over ${tijdTotMidnacht()}</div>
+
+    ${historyHTML}
+  `;
+
+  setTimeout(() => {
+    tekenSpider('dag-spider', SPIDER_LABELS, spiderVals, kleur, null, null);
+  }, 50);
+}
+
+function stemDag(keuze, datumStr) {
+  const stemKey = 'dagstem_' + datumStr;
+  const data = JSON.parse(localStorage.getItem(stemKey) || '{"eens":0,"oneens":0,"gestemd":false}');
+  data[keuze]++;
+  data.gestemd = true;
+  localStorage.setItem(stemKey, JSON.stringify(data));
+  const total = data.eens + data.oneens;
+  const eensPct = Math.round((data.eens / total) * 100);
+  document.getElementById('dag-stem-btns').style.display = 'none';
+  const res = document.getElementById('dag-stem-res');
+  res.style.display = 'block';
+  res.innerHTML = stemResultaatHTML(data.eens, data.oneens, eensPct);
+}
+
+</script>
+</head>
+<body>
+<div class="container">
+  <h1>Koekjesbarometer</h1>
+  <p class="subtitel">Zoek, vergelijk en beoordeel supermarktkoeken op complexiteit.</p>
+
+  <div class="tabs">
+    <button class="tab-btn actief" onclick="openTab('scoren')">Scoren</button>
+    <button class="tab-btn" onclick="openTab('vergelijk')">Vergelijken</button>
+    <button class="tab-btn" onclick="openTab('willekeurig')">Willekeurig</button>
+    <button class="tab-btn" onclick="openTab('dagkoek')">📅 Dag</button>
+  </div>
+
+  <!-- TAB: Scoren -->
+  <div class="tab-panel actief" id="tab-scoren">
+
+  <!-- Open Food Facts zoeken -->
+  <div class="off-sectie">
+    <div class="off-titel">
+      <span>🔎</span> Live zoeken via Open Food Facts
+    </div>
+    <div class="off-zoek-rij">
+      <input class="off-zoek-input" id="off-input" type="text" placeholder="Zoek op productnaam of scan barcode..." autocomplete="off" />
+      <button class="off-btn" id="off-btn" onclick="zoekOFF()">Zoek</button>
+    </div>
+    <div class="off-resultaten" id="off-resultaten"></div>
+    <div class="off-status" id="off-status"></div>
+  </div>
+
+  <!-- Zoekbalk -->
+  <div class="zoek-wrap">
+    <span class="zoek-icon">🔍</span>
+    <input class="zoek-input" id="zoek-input" type="text" placeholder="Zoek een koek (bijv. Oreo, Sultana, Digestive...)" autocomplete="off" />
+    <div class="zoek-resultaten" id="zoek-resultaten"></div>
+  </div>
+
+  <p class="handmatig-hint">Staat je koek er niet bij? Vul dan zelf de naam en criteria in.</p>
+
+  <input class="naam-handmatig" id="koeknaam" type="text" placeholder="Naam van de koek" />
+
+  <!-- SECTIE 1: Samenstelling -->
+  <div class="sectie-titel">Samenstelling</div>
+
+  <div class="vraag">
+    <span class="vraag-label">Hoeveel lagen of onderdelen heeft de koek?</span>
+    <div class="opties" data-vraag="lagen">
+      <button class="optie" data-waarde="1">1 — alleen koek</button>
+      <button class="optie" data-waarde="2">2 — koek + laagje</button>
+      <button class="optie" data-waarde="3">3 — koek + vulling + coating</button>
+      <button class="optie" data-waarde="4">4+ — meerdere lagen</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Is er een vulling of crème?</span>
+    <div class="opties" data-vraag="vulling">
+      <button class="optie" data-waarde="1">Nee</button>
+      <button class="optie" data-waarde="2">Ja, eenvoudige vulling</button>
+      <button class="optie" data-waarde="3">Ja, rijke of bijzondere vulling</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Is er een coating of glazuur?</span>
+    <div class="opties" data-vraag="coating">
+      <button class="optie" data-waarde="1">Nee</button>
+      <button class="optie" data-waarde="2">Gedeeltelijk (halve chocolade, suikerlaag)</button>
+      <button class="optie" data-waarde="3">Volledig gecoat of gedompeld</button>
+    </div>
+  </div>
+
+  <!-- SECTIE 2: Smaak -->
+  <div class="sectie-titel">Smaak</div>
+
+  <div class="vraag">
+    <span class="vraag-label">Hoe complex is de smaak?</span>
+    <div class="opties" data-vraag="smaak">
+      <button class="optie" data-waarde="1">Puur/neutraal</button>
+      <button class="optie" data-waarde="2">Eén duidelijke smaak</button>
+      <button class="optie" data-waarde="3">Combinatie van smaken</button>
+      <button class="optie" data-waarde="4">Specerijen of complexe smaakopbouw</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Is er een zoet-zout of zoet-bitter balans?</span>
+    <div class="opties" data-vraag="balans">
+      <button class="optie" data-waarde="1">Nee, alleen zoet</button>
+      <button class="optie" data-waarde="2">Lichte balans</button>
+      <button class="optie" data-waarde="3">Duidelijke contrast (bv. zout karamel, pure choco)</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Zijn er noten, fruit of bijzondere toevoegingen?</span>
+    <div class="opties" data-vraag="toevoegingen">
+      <button class="optie" data-waarde="1">Nee</button>
+      <button class="optie" data-waarde="2">Ja, rozijnen, kokos of hazelnoot</button>
+      <button class="optie" data-waarde="3">Ja, meerdere of ambachtelijke toevoegingen</button>
+    </div>
+  </div>
+
+  <!-- SECTIE 3: Textuur & Ingredient -->
+  <div class="sectie-titel">Textuur &amp; Ingrediënten</div>
+
+  <div class="vraag">
+    <span class="vraag-label">Hoe is de textuur?</span>
+    <div class="opties" data-vraag="textuur">
+      <button class="optie" data-waarde="1">Eenvoudig (alleen krokant of alleen zacht)</button>
+      <button class="optie" data-waarde="2">Twee texturen (krokant + zacht)</button>
+      <button class="optie" data-waarde="3">Meerdere of bijzonder mondgevoel</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Hoe speciaal zijn de ingrediënten?</span>
+    <div class="opties" data-vraag="ingredienten">
+      <button class="optie" data-waarde="1">Basisch (bloem, suiker, vet)</button>
+      <button class="optie" data-waarde="2">Iets bijzonders (amandelpoeder, specerijen)</button>
+      <button class="optie" data-waarde="3">Specifiek of ambachtelijk (hazelnootpasta, karamel)</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Hoeveel ingrediënten heeft de koek (geschat)?</span>
+    <div class="opties" data-vraag="aantal-ingredienten">
+      <button class="optie" data-waarde="1">1–4</button>
+      <button class="optie" data-waarde="2">5–8</button>
+      <button class="optie" data-waarde="3">9–12</button>
+      <button class="optie" data-waarde="4">13+</button>
+    </div>
+  </div>
+
+  <!-- SECTIE 4: Branding & Prijs -->
+  <div class="sectie-titel">Positionering</div>
+
+  <div class="vraag">
+    <span class="vraag-label">Wat is de prijs per koek (geschat)?</span>
+    <div class="opties" data-vraag="prijs">
+      <button class="optie" data-waarde="1">Goedkoop (&lt; €0,10)</button>
+      <button class="optie" data-waarde="2">Gemiddeld (€0,10 – €0,25)</button>
+      <button class="optie" data-waarde="3">Duur (&gt; €0,25)</button>
+    </div>
+  </div>
+
+  <div class="vraag">
+    <span class="vraag-label">Is het een merkkoek of huismerk?</span>
+    <div class="opties" data-vraag="merk">
+      <button class="optie" data-waarde="1">Huismerk / geen merk</button>
+      <button class="optie" data-waarde="2">Bekend merk (LU, Lotus, McVitie's...)</button>
+      <button class="optie" data-waarde="3">Premium of speciaalzaak-merk</button>
+    </div>
+  </div>
+
+  <!-- Resultaat -->
+  <div class="resultaat-kaart" id="resultaat">
+
+    <div class="koek-foto-wrap" id="koek-foto-wrap">
+      <img class="koek-foto" id="koek-foto" src="" alt="Productfoto" />
+      <div>
+        <div id="koek-off-naam" style="font-size:13px;font-weight:500;color:#1a1a18;"></div>
+        <div id="koek-off-merk" style="font-size:12px;color:#888780;margin-top:2px;"></div>
+        <div id="koek-off-bron" style="font-size:11px;color:#B4B2A9;margin-top:4px;">via Open Food Facts</div>
+      </div>
+    </div>
+    <div class="koek-voeding" id="koek-voeding" style="display:none;"></div>
+    <div class="score-rij">
+      <span class="score-getal" id="score-getal">—</span>
+      <span class="score-naam" id="score-naam"></span>
+    </div>
+    <div class="barometer"><div class="baro-fill" id="baro-fill"></div></div>
+    <div class="schaal-labels"><span>Simpel</span><span>Geavanceerd</span></div>
+    <span class="niveau-badge" id="niveau-badge"></span>
+    <p class="niveau-tekst" id="niveau-tekst"></p>
+
+    <div class="detail-grid" id="detail-grid"></div>
+
+    <div class="vergelijk-wrap" id="vergelijk-wrap">
+      <div class="vergelijk-titel">Vergelijking</div>
+      <div class="vergelijk-lijst" id="vergelijk"></div>
+    </div>
+    <button class="reset-btn" onclick="resetAlles()">Nieuwe koek invoeren</button>
+
+    <div class="stem-wrap" id="stem-wrap" style="display:none;">
+      <div class="stem-vraag" id="stem-vraag">Ben je het eens met deze score?</div>
+      <div class="stem-btns" id="stem-btns">
+        <button class="stem-btn" onclick="stem('eens')">👍 Eens</button>
+        <button class="stem-btn" onclick="stem('oneens')">👎 Oneens</button>
+      </div>
+      <div class="stem-resultaat" id="stem-resultaat" style="display:none;"></div>
+    </div>
+  </div>
+
+  </div><!-- /tab-scoren -->
+
+  <!-- TAB: Vergelijken -->
+  <div class="tab-panel" id="tab-vergelijk">
+    <p style="font-size:13px;color:#888780;margin-bottom:1.25rem;">Kies twee koeken uit de database en vergelijk ze op een spinnenwebgrafiek.</p>
+    <div class="verg-grid">
+      <div id="verg-slot-a-wrap">
+        <div class="verg-slot verg-slot-leeg" onclick="focusVergZoek('a')">
+          <div class="verg-slot-leeg-icon">🍪</div>
+          <div class="verg-slot-leeg-txt">Kies koek A</div>
+        </div>
+      </div>
+      <div id="verg-slot-b-wrap">
+        <div class="verg-slot verg-slot-leeg" onclick="focusVergZoek('b')">
+          <div class="verg-slot-leeg-icon">🍪</div>
+          <div class="verg-slot-leeg-txt">Kies koek B</div>
+        </div>
+      </div>
+    </div>
+    <div class="verg-zoek-wrap" id="verg-zoek-wrap" style="display:none;">
+      <input class="verg-zoek-input" id="verg-zoek-input" type="text" placeholder="Zoek een koek..." autocomplete="off" />
+      <div class="verg-zoek-dropdown" id="verg-zoek-dropdown"></div>
+    </div>
+    <div id="verg-grafiek-wrap" style="display:none;">
+      <div class="verg-canvas-wrap">
+        <canvas id="verg-canvas" height="280"></canvas>
+      </div>
+      <div class="verg-stats-grid" id="verg-stats"></div>
+    </div>
+  </div><!-- /tab-vergelijk -->
+
+  <!-- TAB: Willekeurig -->
+  <div class="tab-panel" id="tab-willekeurig">
+    <div class="random-wrap">
+      <p style="font-size:13px;color:#888780;margin-bottom:1.25rem;">Ontdek een willekeurige koek uit de database.</p>
+      <button class="random-btn" onclick="toonRandomKoek()">🎲 Willekeurige koek</button>
+      <div class="random-kaart" id="random-kaart"></div>
+    </div>
+  </div><!-- /tab-willekeurig -->
+
+  <!-- TAB: Koek van de dag -->
+  <div class="tab-panel" id="tab-dagkoek">
+    <div id="dag-inhoud">Laden...</div>
+  </div><!-- /tab-dagkoek -->
+
+
+  <p class="footer">Score op basis van 11 parameters: samenstelling, smaak, textuur, ingrediënten en positionering.</p>
+</div>
+
+<script>
+// Database van bekende supermarktkoeken
+const koekDB = [
+  // --- McVitie's ---
+  { naam: "Digestive", merk: "McVitie's", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Digestive Melkchocolade", merk: "McVitie's", lagen:2, vulling:1, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Digestive Pure chocolade", merk: "McVitie's", lagen:2, vulling:1, coating:3, smaak:3, balans:3, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Hobnobs", merk: "McVitie's", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Hobnobs chocolade", merk: "McVitie's", lagen:2, vulling:1, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Rich Tea", merk: "McVitie's", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:2 },
+  { naam: "Jaffa Cakes", merk: "McVitie's", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Club chocolade", merk: "McVitie's", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Fig Roll", merk: "McVitie's", lagen:2, vulling:3, coating:1, smaak:3, balans:1, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Garibaldi", merk: "McVitie's", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Penguin", merk: "McVitie's", lagen:3, vulling:2, coating:3, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  // --- LU ---
+  { naam: "Sultana", merk: "LU", lagen:2, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Scholiertje", merk: "LU", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Bastogne", merk: "LU", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:3, prijs:1, merkScore:2 },
+  { naam: "Petit Beurre", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:2 },
+  { naam: "Prince", merk: "LU", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Pepito", merk: "LU", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Mikado", merk: "LU", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Pim's sinaasappel", merk: "LU", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Pim's framboos", merk: "LU", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "TUC", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:3, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "TUC Crackers", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:3, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Grany noten-honing", merk: "LU", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  // --- Verkade ---
+  { naam: "Stroopwafel", merk: "Verkade", lagen:3, vulling:3, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Gevulde koek", merk: "Verkade", lagen:3, vulling:3, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:3, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Bokkenpootje", merk: "Verkade", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Sprits", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Evergreen", merk: "Verkade", lagen:2, vulling:1, coating:2, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Digestive Verkade", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Maria", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:2 },
+  { naam: "Biscotti", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Crackers Verkade", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  // --- Lotus ---
+  { naam: "Speculoos", merk: "Lotus", lagen:1, vulling:1, coating:1, smaak:4, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Speculoos met chocolade", merk: "Lotus", lagen:2, vulling:1, coating:3, smaak:4, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Speculoos mini", merk: "Lotus", lagen:1, vulling:1, coating:1, smaak:4, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  // --- Nabisco / Mondelez ---
+  { naam: "Oreo", merk: "Nabisco", lagen:3, vulling:2, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Oreo Double Stuf", merk: "Nabisco", lagen:3, vulling:3, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Oreo Golden", merk: "Nabisco", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Chips Ahoy!", merk: "Nabisco", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "BelVita ontbijtkoek", merk: "Mondelez", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "BelVita met vulling", merk: "Mondelez", lagen:2, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Liga Milkbreak", merk: "Mondelez", lagen:2, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Tuc Sandwich", merk: "Mondelez", lagen:3, vulling:2, coating:1, smaak:3, balans:3, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  // --- Kinder / Ferrero ---
+  { naam: "Kinder Bueno koek", merk: "Kinder", lagen:4, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Kinder Cards", merk: "Kinder", lagen:3, vulling:2, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Ferrero Rocher koek", merk: "Ferrero", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  // --- Tunnock's ---
+  { naam: "Karamel Wafer", merk: "Tunnock's", lagen:4, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Teacake", merk: "Tunnock's", lagen:3, vulling:2, coating:3, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  // --- Huismerk / generiek ---
+  { naam: "Rijstwafel", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Nice biscuit", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Lange vinger", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Boudoir", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Speculaas (huismerk)", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:4, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Chocoladekoek (huismerk)", merk: "Huismerk", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Boterwafeltje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  // --- Bahlsen ---
+  { naam: "Leibniz Butter", merk: "Bahlsen", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Leibniz Chocolade", merk: "Bahlsen", lagen:2, vulling:1, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Choco Leibniz", merk: "Bahlsen", lagen:2, vulling:1, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Pick Up!", merk: "Bahlsen", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Waffeletten", merk: "Bahlsen", lagen:3, vulling:2, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  // --- Jules Destrooper ---
+  { naam: "Amandelbrood", merk: "Jules Destrooper", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Boterwafels", merk: "Jules Destrooper", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:3, merkScore:3 },
+  { naam: "Speculoos Destrooper", merk: "Jules Destrooper", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  // --- Gerblé / gezond segment ---
+  { naam: "Rijstwafel Gerblé", merk: "Gerblé", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Maiswafel", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Rijstwafel met chocolade", merk: "Gerblé", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:1 },
+  // --- Diversen / Belgisch ---
+  { naam: "Speculaas", merk: "Delacre", lagen:1, vulling:1, coating:1, smaak:4, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:3, prijs:1, merkScore:2 },
+  { naam: "Thé Citron", merk: "Delacre", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Caprice", merk: "Delacre", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Napoleon koek", merk: "Delacre", lagen:3, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Wafelkoek", merk: "Delacre", lagen:2, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  // --- Lotus gebak-achtige koeken ---
+  { naam: "Lotus Caramelised Biscuit Sandwich", merk: "Lotus", lagen:3, vulling:3, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:2, ingredienten:3, aantalIng:3, prijs:3, merkScore:2 },
+  // --- Knapperige/haverkoeken ---
+  { naam: "Haverkoek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Volkoren biscuit", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Granola koek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  // --- Kinderkoeken ---
+  { naam: "Animal Crackers", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Barquette framboos", merk: "LU", lagen:2, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Dinosaurus", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Peppa Pig koek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+
+  // --- Gullon ---
+  { naam: "Gullon Maria", merk: "Gullon", lagen:1, vulling:1, coating:1, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Gullon Digestive", merk: "Gullon", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Gullon Choco", merk: "Gullon", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Gullon Wafer chocolade", merk: "Gullon", lagen:3, vulling:2, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:1, merkScore:1 },
+
+  // --- Biscoff / Lotus extra ---
+  { naam: "Biscoff Sandwich", merk: "Lotus", lagen:3, vulling:3, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:2, ingredienten:3, aantalIng:3, prijs:3, merkScore:2 },
+
+  // --- Fox's ---
+  { naam: "Fox's Crinkle Crunch", merk: "Fox's", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Fox's Party Rings", merk: "Fox's", lagen:1, vulling:1, coating:2, smaak:1, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Fox's Chocolatey", merk: "Fox's", lagen:2, vulling:1, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Fox's Viennese Whirl", merk: "Fox's", lagen:2, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:2 },
+
+  // --- Burton's ---
+  { naam: "Jammie Dodgers", merk: "Burton's", lagen:2, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Maryland Cookies", merk: "Burton's", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:1, merkScore:2 },
+
+  // --- Cadbury ---
+  { naam: "Cadbury Fingers", merk: "Cadbury", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Cadbury Caramel Nibbles koek", merk: "Cadbury", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:2 },
+
+  // --- Nippy's / wafels ---
+  { naam: "Vanillewafel", merk: "Huismerk", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Chocoladewafel", merk: "Huismerk", lagen:3, vulling:2, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:1, merkScore:1 },
+  { naam: "Notenwafel", merk: "Huismerk", lagen:3, vulling:2, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+
+  // --- Pepperidge Farm ---
+  { naam: "Milano", merk: "Pepperidge Farm", lagen:2, vulling:2, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Chessmen", merk: "Pepperidge Farm", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:3, merkScore:3 },
+  { naam: "Geneva", merk: "Pepperidge Farm", lagen:2, vulling:1, coating:2, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+
+  // --- Arnott's ---
+  { naam: "Tim Tam origineel", merk: "Arnott's", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Tim Tam caramel", merk: "Arnott's", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Iced Vovo", merk: "Arnott's", lagen:2, vulling:2, coating:2, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+
+  // --- Belgische specialiteiten ---
+  { naam: "Couque Suisse", merk: "Huismerk", lagen:2, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Pain à la grecque", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Luikse wafel (verpakt)", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Cuberdons koek", merk: "Huismerk", lagen:1, vulling:2, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Speculaas Maison Dandoy", merk: "Dandoy", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:1, ingredienten:3, aantalIng:3, prijs:3, merkScore:3 },
+
+  // --- Delacre extra ---
+  { naam: "Delacre Assortiment", merk: "Delacre", lagen:2, vulling:2, coating:2, smaak:3, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Delacre Tivoli", merk: "Delacre", lagen:3, vulling:2, coating:2, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Delacre Bruges", merk: "Delacre", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+
+  // --- LU extra ---
+  { naam: "LU Cracotte", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Figolu", merk: "LU", lagen:2, vulling:3, coating:1, smaak:3, balans:1, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Véritable Petit Beurre", merk: "LU", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "LU Petit Écolier", merk: "LU", lagen:2, vulling:1, coating:2, smaak:3, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+
+  // --- Verkade extra ---
+  { naam: "Verkade Gember", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:1, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Verkade Kokos", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:2 },
+  { naam: "Verkade Chocolade chip", merk: "Verkade", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Verkade Hazelnoot", merk: "Verkade", lagen:2, vulling:2, coating:2, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+
+  // --- Gesondheid / dieet ---
+  { naam: "Nairn's haverkoek", merk: "Nairn's", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Nairn's chocolade haverkoek", merk: "Nairn's", lagen:2, vulling:1, coating:2, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Ryvita cracker", merk: "Ryvita", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:2 },
+  { naam: "Wasa cracker", merk: "Wasa", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:2 },
+  { naam: "Activia koek", merk: "Danone", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:1, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+
+  // --- Internationale koeken ---
+  { naam: "Leibniz Choco Minis", merk: "Bahlsen", lagen:2, vulling:1, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Prinzenrolle", merk: "Bahlsen", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Manner Wafer", merk: "Manner", lagen:4, vulling:3, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Manner Schnitten chocolade", merk: "Manner", lagen:4, vulling:3, coating:2, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Griesson Choco Crossies", merk: "Griesson", lagen:1, vulling:1, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+
+  // --- Speciaalzaak & premium ---
+  { naam: "Maison Dandoy Speculaas groot", merk: "Dandoy", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:1, textuur:1, ingredienten:3, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Neuhaus pralinekoek", merk: "Neuhaus", lagen:3, vulling:3, coating:3, smaak:4, balans:3, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Godiva koek", merk: "Godiva", lagen:3, vulling:3, coating:3, smaak:4, balans:3, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Pierre Marcolini koekje", merk: "Marcolini", lagen:2, vulling:2, coating:3, smaak:4, balans:3, toevoegingen:2, textuur:2, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+
+  // --- Overige bekenden ---
+  { naam: "Ringo", merk: "Pavesi", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Grisbi", merk: "Mulino Bianco", lagen:2, vulling:3, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Mulino Bianco Abbracci", merk: "Mulino Bianco", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Baiocchi", merk: "Mulino Bianco", lagen:2, vulling:2, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Togo", merk: "LU", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Snack Cake", merk: "Huismerk", lagen:2, vulling:2, coating:2, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:1, merkScore:1 },
+  { naam: "Koffiekoek (droog)", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Roomboterkoek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Pepernoot", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:4, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:3, prijs:1, merkScore:1 },
+  { naam: "Zandkoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:1, prijs:1, merkScore:1 },
+  { naam: "Amandelkoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Chocolade chip cookie", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Dubbele chocoladekoek", merk: "Huismerk", lagen:2, vulling:2, coating:2, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+
+  // --- Mars / snackrepen als koek ---
+  { naam: "Mars koek", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Twix koek", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Bounty koek", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Snickers koek", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:4, balans:3, toevoegingen:3, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Milky Way koek", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Maltesers koek", merk: "Mars", lagen:2, vulling:1, coating:3, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Kit Kat", merk: "Nestlé", lagen:3, vulling:2, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Kit Kat Chunky", merk: "Nestlé", lagen:3, vulling:3, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Kit Kat Chunky Caramel", merk: "Nestlé", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "After Eight koek", merk: "Nestlé", lagen:2, vulling:2, coating:3, smaak:4, balans:3, toevoegingen:1, textuur:2, ingredienten:3, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Penguin reep", merk: "McVitie's", lagen:3, vulling:2, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Tunnock's Caramel Wafer reep", merk: "Tunnock's", lagen:4, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Kinder Bueno", merk: "Kinder", lagen:4, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:3 },
+  { naam: "Kinder Bueno White", merk: "Kinder", lagen:4, vulling:3, coating:3, smaak:3, balans:1, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:3 },
+  { naam: "Ferrero Rocher", merk: "Ferrero", lagen:4, vulling:3, coating:3, smaak:4, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Raffaello", merk: "Ferrero", lagen:3, vulling:3, coating:3, smaak:3, balans:1, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Rolo koek", merk: "Nestlé", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Nutella B-ready", merk: "Ferrero", lagen:3, vulling:3, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Hanuta", merk: "Ferrero", lagen:3, vulling:3, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Duplo", merk: "Ferrero", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Rocher koekje", merk: "Ferrero", lagen:3, vulling:3, coating:3, smaak:4, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Lion reep", merk: "Nestlé", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Drifter", merk: "Jacobs", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Rocky reep", merk: "Fox's", lagen:3, vulling:2, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Breakaway", merk: "Jacobs", lagen:3, vulling:1, coating:3, smaak:2, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Topic", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:3, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Bounty", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:1, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Snickers", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:4, balans:3, toevoegingen:3, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Twix", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Mars reep", merk: "Mars", lagen:3, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Milka Oreo reep", merk: "Milka", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:2, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Milka Caramel reep", merk: "Milka", lagen:2, vulling:3, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Milka Toffee Ganznuss", merk: "Milka", lagen:2, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:3, textuur:3, ingredienten:3, aantalIng:4, prijs:2, merkScore:2 },
+  { naam: "Toblerone", merk: "Mondelez", lagen:1, vulling:1, coating:1, smaak:4, balans:2, toevoegingen:3, textuur:2, ingredienten:3, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Côte d Or noisettes", merk: "Mondelez", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:2 },
+  { naam: "Côte d Or Mignonettes", merk: "Mondelez", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:3, merkScore:3 },
+
+  // --- Extra koeksoorten ---
+  { naam: "Wafeltje met room", merk: "Huismerk", lagen:3, vulling:2, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Gevulde wafeltjes", merk: "Huismerk", lagen:3, vulling:3, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Kokosmakroon", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Amandelspitsen", merk: "Huismerk", lagen:1, vulling:1, coating:2, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Kaneelkoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Citroenkoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Walnootkoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Sesam cracker", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:3, toevoegingen:2, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Pecan koek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:1 },
+  { naam: "Macadamia cookie", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:3, merkScore:1 },
+  { naam: "Cranberry koek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Havermoutkoek met rozijnen", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:3, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Suikerwafel", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Pindakoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:3, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Chocolade meringue", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:2, prijs:3, merkScore:1 },
+  { naam: "Boterkoek", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Kokoskoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:2, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Vanillekoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:1, merkScore:1 },
+  { naam: "Sneeuwbal", merk: "Huismerk", lagen:2, vulling:2, coating:3, smaak:3, balans:1, toevoegingen:2, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:1 },
+  { naam: "Mokkakoekje", merk: "Huismerk", lagen:1, vulling:1, coating:1, smaak:3, balans:2, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:1 },
+  { naam: "Bastognekoek met chocolade", merk: "LU", lagen:2, vulling:1, coating:3, smaak:4, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Verkade Toffee", merk: "Verkade", lagen:2, vulling:2, coating:2, smaak:3, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Verkade Dark Chocolate", merk: "Verkade", lagen:2, vulling:1, coating:3, smaak:3, balans:3, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Oreo Brownie", merk: "Nabisco", lagen:3, vulling:2, coating:1, smaak:3, balans:2, toevoegingen:2, textuur:2, ingredienten:3, aantalIng:4, prijs:3, merkScore:2 },
+  { naam: "Chips Ahoy! Chewy", merk: "Nabisco", lagen:1, vulling:1, coating:1, smaak:2, balans:2, toevoegingen:2, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Kinder Happy Hippo", merk: "Kinder", lagen:3, vulling:3, coating:2, smaak:3, balans:1, toevoegingen:1, textuur:3, ingredienten:3, aantalIng:4, prijs:3, merkScore:3 },
+  { naam: "Peijnenburg ontbijtkoek", merk: "Peijnenburg", lagen:1, vulling:1, coating:1, smaak:3, balans:1, toevoegingen:2, textuur:1, ingredienten:2, aantalIng:3, prijs:1, merkScore:2 },
+  { naam: "Madeleines", merk: "St Michel", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Royal Dansk Butter Cookie", merk: "Royal Dansk", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Ritz cracker", merk: "Nabisco", lagen:1, vulling:1, coating:1, smaak:2, balans:3, toevoegingen:1, textuur:1, ingredienten:1, aantalIng:2, prijs:2, merkScore:2 },
+  { naam: "Pocky chocolade", merk: "Glico", lagen:2, vulling:1, coating:2, smaak:2, balans:2, toevoegingen:1, textuur:2, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Tim Tam origineel", merk: "Arnott's", lagen:3, vulling:2, coating:3, smaak:3, balans:2, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:3, merkScore:3 },
+  { naam: "Manner Wafer", merk: "Manner", lagen:4, vulling:3, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:3, ingredienten:2, aantalIng:3, prijs:2, merkScore:2 },
+  { naam: "Schär Digestive glutenvrij", merk: "Schär", lagen:1, vulling:1, coating:1, smaak:2, balans:1, toevoegingen:1, textuur:1, ingredienten:2, aantalIng:2, prijs:2, merkScore:2 },
+];
+
+const vragen = ['lagen','vulling','coating','smaak','balans','toevoegingen','textuur','ingredienten','aantal-ingredienten','prijs','merk'];
+const maxPerVraag = { lagen:4, vulling:3, coating:3, smaak:4, balans:3, toevoegingen:3, textuur:3, ingredienten:3, 'aantal-ingredienten':4, prijs:3, merk:3 };
+const maxTotaal = Object.values(maxPerVraag).reduce((a,b)=>a+b,0);
+
+const antwoorden = {};
+vragen.forEach(v => antwoorden[v] = null);
+const gescoord = [];
+
+const vraagLabels = {
+  lagen: 'Lagen', vulling: 'Vulling', coating: 'Coating', smaak: 'Smaak',
+  balans: 'Zoet/zout balans', toevoegingen: 'Toevoegingen', textuur: 'Textuur',
+  ingredienten: 'Ingrediënten', 'aantal-ingredienten': 'Aantal ingrediënten',
+  prijs: 'Prijs', merk: 'Merk'
+};
+
+// Zoekfunctionaliteit
+const zoekInput = document.getElementById('zoek-input');
+const zoekResultaten = document.getElementById('zoek-resultaten');
+
+zoekInput.addEventListener('input', () => {
+  const q = zoekInput.value.trim().toLowerCase();
+  if (q.length < 2) { zoekResultaten.style.display = 'none'; return; }
+  const matches = koekDB.filter(k =>
+    k.naam.toLowerCase().includes(q) || k.merk.toLowerCase().includes(q)
+  ).slice(0, 6);
+  if (!matches.length) { zoekResultaten.style.display = 'none'; return; }
+
+  zoekResultaten.innerHTML = matches.map((k, i) => {
+    const raw = berekenRaw(k);
+    const pct = Math.round((raw / maxTotaal) * 100);
+    const { niveau, badgeBg, badgeTxt } = getNiveau(pct);
+    return `<div class="zoek-item" onclick="laadKoek(${koekDB.indexOf(k)})">
+      <div>
+        <div class="zoek-item-naam">${k.naam}</div>
+        <div class="zoek-item-merk">${k.merk}</div>
+      </div>
+      <span class="zoek-badge" style="background:${badgeBg};color:${badgeTxt};">${pct}% — ${niveau}</span>
+    </div>`;
+  }).join('');
+  zoekResultaten.style.display = 'block';
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.zoek-wrap')) zoekResultaten.style.display = 'none';
+});
+
+function berekenRaw(k) {
+  return (k.lagen||0)+(k.vulling||0)+(k.coating||0)+(k.smaak||0)+(k.balans||0)+
+    (k.toevoegingen||0)+(k.textuur||0)+(k.ingredienten||0)+(k.aantalIng||0)+(k.prijs||0)+(k.merkScore||0);
+}
+
+function laadKoek(idx) {
+  const k = koekDB[idx];
+  zoekInput.value = '';
+  zoekResultaten.style.display = 'none';
+  document.getElementById('koeknaam').value = k.naam;
+
+  const map = { lagen:k.lagen, vulling:k.vulling, coating:k.coating, smaak:k.smaak,
+    balans:k.balans, toevoegingen:k.toevoegingen, textuur:k.textuur,
+    ingredienten:k.ingredienten, 'aantal-ingredienten':k.aantalIng,
+    prijs:k.prijs, merk:k.merkScore };
+
+  document.querySelectorAll('.opties').forEach(groep => {
+    const vraag = groep.dataset.vraag;
+    groep.querySelectorAll('.optie').forEach(btn => {
+      btn.classList.remove('gekozen');
+      if (parseInt(btn.dataset.waarde) === map[vraag]) {
+        btn.classList.add('gekozen');
+        antwoorden[vraag] = map[vraag];
+      }
+    });
+  });
+  berekenScore();
+}
+
+// Klik op opties
+document.querySelectorAll('.opties').forEach(groep => {
+  const vraag = groep.dataset.vraag;
+  groep.querySelectorAll('.optie').forEach(btn => {
+    btn.addEventListener('click', () => {
+      groep.querySelectorAll('.optie').forEach(b => b.classList.remove('gekozen'));
+      btn.classList.add('gekozen');
+      antwoorden[vraag] = parseInt(btn.dataset.waarde);
+      berekenScore();
+    });
+  });
+});
+
+function berekenScore() {
+  if (Object.values(antwoorden).some(v => v === null)) return;
+  const naam = document.getElementById('koeknaam').value.trim() || 'Deze koek';
+  const raw = Object.values(antwoorden).reduce((a, b) => a + b, 0);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt, tekst } = getNiveau(pct);
+
+  document.getElementById('resultaat').style.display = 'block';
+  document.getElementById('score-getal').textContent = pct + '%';
+  document.getElementById('score-naam').textContent = naam;
+  document.getElementById('baro-fill').style.width = pct + '%';
+  document.getElementById('baro-fill').style.background = kleur;
+
+  const badge = document.getElementById('niveau-badge');
+  badge.textContent = niveau;
+  badge.style.background = badgeBg;
+  badge.style.color = badgeTxt;
+  document.getElementById('niveau-tekst').textContent = tekst;
+
+  // Detail grid
+  const grid = document.getElementById('detail-grid');
+  const show = ['lagen','vulling','coating','smaak','balans','textuur'];
+  grid.innerHTML = show.map(v => {
+    const val = antwoorden[v] || 0;
+    const max = maxPerVraag[v];
+    const pips = Array.from({length: max}, (_,i) =>
+      `<div class="pip ${i < val ? 'on' : ''}" style="color:${kleur};"></div>`
+    ).join('');
+    return `<div class="detail-item">
+      <div class="detail-label">${vraagLabels[v]}</div>
+      <div class="detail-pips">${pips}</div>
+    </div>`;
+  }).join('');
+
+  toonStemSectie(naam);
+  const bestaand = gescoord.findIndex(g => g.naam === naam);
+  if (bestaand >= 0) gescoord[bestaand] = { naam, pct, kleur };
+  else gescoord.push({ naam, pct, kleur });
+
+  const wrap = document.getElementById('vergelijk-wrap');
+  if (gescoord.length > 1) {
+    wrap.style.display = 'block';
+    document.getElementById('vergelijk').innerHTML =
+      [...gescoord].sort((a,b)=>a.pct-b.pct).map(g =>
+        `<div class="verg-rij">
+          <span class="verg-naam">${g.naam}</span>
+          <div class="verg-balk-wrap"><div class="verg-balk" style="width:${g.pct}%;background:${g.kleur};"></div></div>
+          <span class="verg-score">${g.pct}%</span>
+        </div>`
+      ).join('');
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
+function getNiveau(p) {
+  if (p <= 25) return { niveau:'Simpel', kleur:'#3B6D11', badgeBg:'#EAF3DE', badgeTxt:'#27500A', tekst:'Basiskoek met weinig bewerking. Duidelijk het simpele segment van het schap.' };
+  if (p <= 50) return { niveau:'Gemiddeld', kleur:'#BA7517', badgeBg:'#FAEEDA', badgeTxt:'#633806', tekst:'Herkenbare supermarktkoek met iets extra\'s erbij.' };
+  if (p <= 75) return { niveau:'Geavanceerd', kleur:'#993C1D', badgeBg:'#FAECE7', badgeTxt:'#712B13', tekst:'Meerdere componenten en duidelijk meer ambacht dan een simpele biscuit.' };
+  return { niveau:'Topcomplex', kleur:'#A32D2D', badgeBg:'#FCEBEB', badgeTxt:'#791F1F', tekst:'Complexe koek met veel lagen, bijzondere ingrediënten en een rijke smaak.' };
+}
+
+function resetAlles() {
+  vragen.forEach(k => antwoorden[k] = null);
+  document.querySelectorAll('.optie').forEach(b => b.classList.remove('gekozen'));
+  document.getElementById('koeknaam').value = '';
+  document.getElementById('resultaat').style.display = 'none';
+}
+
+
+// ---- Open Food Facts integratie ----
+let huidigOFFProduct = null;
+
+async function zoekOFF() {
+  const q = document.getElementById('off-input').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('off-btn');
+  const status = document.getElementById('off-status');
+  const resultDiv = document.getElementById('off-resultaten');
+
+  btn.disabled = true;
+  btn.textContent = '...';
+  status.textContent = 'Zoeken...';
+  resultDiv.style.display = 'none';
+  resultDiv.innerHTML = '';
+
+  // Open Food Facts ondersteunt CORS — gebruik de juiste URL met alle velden
+  const url = 'https://world.openfoodfacts.org/cgi/search.pl?' + new URLSearchParams({
+    search_terms: q,
+    search_simple: '1',
+    action: 'process',
+    json: '1',
+    page_size: '8',
+    fields: 'product_name,brands,image_front_small_url,nutriments,categories_tags,quantity,ingredients_text'
+  });
+
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const products = (data.products || []).filter(p => p.product_name && p.product_name.trim());
+
+    if (!products.length) {
+      status.textContent = 'Geen producten gevonden. Probeer een andere naam.';
+      btn.disabled = false; btn.textContent = 'Zoek'; return;
+    }
+
+    status.textContent = products.length + ' resultaten gevonden';
+    resultDiv.innerHTML = products.map((p, i) => {
+      const naam = p.product_name || '—';
+      const merk = p.brands || '';
+      const foto = p.image_front_small_url || '';
+      const fotoHtml = foto
+        ? `<img class="off-product-foto" src="${foto}" alt="" onerror="this.outerHTML='<div class=off-product-foto-placeholder>🍪</div>'">`
+        : `<div class="off-product-foto-placeholder">🍪</div>`;
+      return `<div class="off-product-item" onclick="laadOFFProduct(${i})" role="button" tabindex="0">
+        ${fotoHtml}
+        <div style="min-width:0;flex:1;">
+          <div class="off-product-naam" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${naam}</div>
+          <div class="off-product-sub">${merk}${p.quantity ? ' · ' + p.quantity : ''}</div>
+        </div>
+      </div>`;
+    }).join('');
+    resultDiv._products = products;
+    resultDiv.style.display = 'block';
+
+  } catch(e) {
+    console.error('OFF fout:', e);
+    status.textContent = '⚠️ Open Food Facts tijdelijk niet bereikbaar. Gebruik de lokale zoekbalk hieronder.';
+  }
+  btn.disabled = false; btn.textContent = 'Zoek';
+}
+
+function laadOFFProduct(i) {
+  const resultDiv = document.getElementById('off-resultaten');
+  const p = resultDiv._products[i];
+  huidigOFFProduct = p;
+
+  resultDiv.style.display = 'none';
+  document.getElementById('off-input').value = '';
+
+  // Vul naam in
+  document.getElementById('koeknaam').value = p.product_name || '';
+
+  // Toon foto
+  const fotoWrap = document.getElementById('koek-foto-wrap');
+  const fotoEl = document.getElementById('koek-foto');
+  if (p.image_front_small_url) {
+    fotoEl.src = p.image_front_small_url;
+    fotoEl.style.display = 'block';
+    fotoWrap.style.display = 'flex';
+  } else {
+    fotoWrap.style.display = 'none';
+  }
+  document.getElementById('koek-off-naam').textContent = p.product_name || '';
+  document.getElementById('koek-off-merk').textContent = p.brands || '';
+
+  // Voedingswaarden
+  const n = p.nutriments || {};
+  const kcal = n['energy-kcal_100g'] ? Math.round(n['energy-kcal_100g']) + ' kcal' : '—';
+  const suiker = n['sugars_100g'] != null ? n['sugars_100g'].toFixed(1) + 'g' : '—';
+  const vet = n['fat_100g'] != null ? n['fat_100g'].toFixed(1) + 'g' : '—';
+  const zout = n['salt_100g'] != null ? n['salt_100g'].toFixed(2) + 'g' : '—';
+
+  const voedingDiv = document.getElementById('koek-voeding');
+  voedingDiv.style.display = 'grid';
+  voedingDiv.innerHTML = [
+    { label: 'Energie', waarde: kcal },
+    { label: 'Suiker', waarde: suiker },
+    { label: 'Vet', waarde: vet },
+    { label: 'Zout', waarde: zout },
+  ].map(v => `<div class="voeding-item"><div class="voeding-label">${v.label} /100g</div><div class="voeding-waarde">${v.waarde}</div></div>`).join('');
+
+  // Probeer automatisch criteria in te vullen op basis van nutriments
+  // Reset eerst alle antwoorden
+  vragen.forEach(k => antwoorden[k] = null);
+  document.querySelectorAll('.optie').forEach(b => b.classList.remove('gekozen'));
+  autoScoreOFF(p, n);
+
+  // Scroll naar resultaat
+  setTimeout(() => {
+    document.getElementById('resultaat').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 100);
+}
+
+function autoScoreOFF(p, n) {
+  const naam = (p.product_name || '').toLowerCase();
+  const cats = (p.categories_tags || []).join(' ').toLowerCase();
+
+  // Smaak: suikergehalte
+  const suiker = n['sugars_100g'] || 0;
+  if (antwoorden['smaak'] === null) {
+    antwoorden['smaak'] = suiker > 30 ? 3 : suiker > 15 ? 2 : 1;
+    markeerOptie('smaak', antwoorden['smaak']);
+  }
+
+  // Vet → ingredient kwaliteit
+  const vet = n['fat_100g'] || 0;
+  if (antwoorden['ingredienten'] === null) {
+    antwoorden['ingredienten'] = vet > 25 ? 3 : vet > 12 ? 2 : 1;
+    markeerOptie('ingredienten', antwoorden['ingredienten']);
+  }
+
+  // Coating via naam
+  if (antwoorden['coating'] === null) {
+    const heeftChoco = naam.includes('chocola') || naam.includes('chocolate') || naam.includes('choco');
+    antwoorden['coating'] = heeftChoco ? 3 : 1;
+    markeerOptie('coating', antwoorden['coating']);
+  }
+
+  // Vulling via naam
+  if (antwoorden['vulling'] === null) {
+    const heeftVulling = naam.includes('gevuld') || naam.includes('filled') || naam.includes('cream') || naam.includes('crème') || naam.includes('sandwich');
+    antwoorden['vulling'] = heeftVulling ? 2 : 1;
+    markeerOptie('vulling', antwoorden['vulling']);
+  }
+
+  // Stel defaults in voor niet-ingevulde
+  if (antwoorden['lagen'] === null) { antwoorden['lagen'] = 1; markeerOptie('lagen', 1); }
+  if (antwoorden['balans'] === null) { antwoorden['balans'] = 1; markeerOptie('balans', 1); }
+  if (antwoorden['toevoegingen'] === null) { antwoorden['toevoegingen'] = 1; markeerOptie('toevoegingen', 1); }
+  if (antwoorden['textuur'] === null) { antwoorden['textuur'] = 1; markeerOptie('textuur', 1); }
+  if (antwoorden['aantal-ingredienten'] === null) { antwoorden['aantal-ingredienten'] = 2; markeerOptie('aantal-ingredienten', 2); }
+  if (antwoorden['prijs'] === null) { antwoorden['prijs'] = 2; markeerOptie('prijs', 2); }
+  if (antwoorden['merk'] === null) { antwoorden['merk'] = 2; markeerOptie('merk', 2); }
+
+  berekenScore();
+}
+
+function markeerOptie(vraag, waarde) {
+  const groep = document.querySelector(`.opties[data-vraag="${vraag}"]`);
+  if (!groep) return;
+  groep.querySelectorAll('.optie').forEach(btn => {
+    btn.classList.remove('gekozen');
+    if (parseInt(btn.dataset.waarde) === waarde) btn.classList.add('gekozen');
+  });
+}
+
+// Enter key op OFF input
+document.getElementById('off-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') zoekOFF();
+});
+
+
+
+
+// ============================================================
+// TABS
+// ============================================================
+function openTab(naam) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('actief'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('actief'));
+  document.getElementById('tab-' + naam).classList.add('actief');
+  // Match tab button by onclick attr
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + naam + "'")) {
+      b.classList.add('actief');
+    }
+  });
+  if (naam === 'dagkoek') renderDagKoek();
+}
+
+// ============================================================
+// WILLEKEURIGE KOEK
+// ============================================================
+function toonRandomKoek() {
+  const k = koekDB[Math.floor(Math.random() * koekDB.length)];
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt, tekst } = getNiveau(pct);
+
+  const kaart = document.getElementById('random-kaart');
+  kaart.style.display = 'block';
+
+  // Spider data
+  const labels = ['Lagen','Vulling','Coating','Smaak','Balans','Textuur'];
+  const vals = [k.lagen/4, k.vulling/3, k.coating/3, k.smaak/4, k.balans/3, k.textuur/3].map(v => Math.round(v*100));
+
+  kaart.innerHTML = `
+    <div class="random-naam">${k.naam}</div>
+    <div class="random-merk">${k.merk}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};">${niveau}</span>
+      <span style="font-size:20px;font-weight:500;color:${kleur};">${pct}%</span>
+    </div>
+    <div style="background:#fff;border:0.5px solid rgba(0,0,0,0.08);border-radius:10px;padding:10px;margin-bottom:12px;">
+      <canvas id="random-spider" height="220"></canvas>
+    </div>
+    <p style="font-size:13px;color:#5F5E5A;">${tekst}</p>
+    <div class="stem-wrap" style="display:block;margin-top:12px;">
+      <div class="stem-vraag">Ben je het eens met deze score?</div>
+      <div class="stem-btns">
+        <button class="stem-btn" onclick="stemRandom('eens','${k.naam}',${pct})">👍 Eens</button>
+        <button class="stem-btn" onclick="stemRandom('oneens','${k.naam}',${pct})">👎 Oneens</button>
+      </div>
+      <div id="random-stem-result"></div>
+    </div>`;
+
+  setTimeout(() => tekenSpider('random-spider', labels, vals, kleur, null, null), 50);
+}
+
+function stemRandom(keuze, naam, pct) {
+  const key = 'stem_' + naam.replace(/\s+/g,'_');
+  const opgeslagen = JSON.parse(localStorage.getItem(key) || '{"eens":0,"oneens":0}');
+  opgeslagen[keuze]++;
+  localStorage.setItem(key, JSON.stringify(opgeslagen));
+  const total = opgeslagen.eens + opgeslagen.oneens;
+  const eensPct = Math.round((opgeslagen.eens / total) * 100);
+  document.getElementById('random-stem-result').innerHTML = stemResultaatHTML(opgeslagen.eens, opgeslagen.oneens, eensPct);
+}
+
+// ============================================================
+// STEMMEN (in score tab)
+// ============================================================
+const stemData = {};
+
+function stem(keuze) {
+  const naam = document.getElementById('koeknaam').value.trim() || 'onbekend';
+  if (!stemData[naam]) stemData[naam] = { eens: 0, oneens: 0 };
+  stemData[naam][keuze]++;
+
+  const d = stemData[naam];
+  const total = d.eens + d.oneens;
+  const eensPct = Math.round((d.eens / total) * 100);
+
+  document.getElementById('stem-btns').style.display = 'none';
+  document.getElementById('stem-resultaat').style.display = 'block';
+  document.getElementById('stem-resultaat').innerHTML = stemResultaatHTML(d.eens, d.oneens, eensPct);
+}
+
+function stemResultaatHTML(eens, oneens, eensPct) {
+  const total = eens + oneens;
+  return `
+    <div class="stem-balk-wrap">
+      <span style="color:#3B6D11;min-width:30px;">👍 ${eensPct}%</span>
+      <div class="stem-balk-outer">
+        <div class="stem-balk-inner" style="width:${eensPct}%;background:#3B6D11;"></div>
+      </div>
+    </div>
+    <div class="stem-balk-wrap">
+      <span style="color:#993C1D;min-width:30px;">👎 ${100-eensPct}%</span>
+      <div class="stem-balk-outer">
+        <div class="stem-balk-inner" style="width:${100-eensPct}%;background:#993C1D;"></div>
+      </div>
+    </div>
+    <div class="stem-totaal">${total} stem${total !== 1 ? 'men' : ''}</div>`;
+}
+
+// Show stem section when score is shown
+const origBerekenScore = berekenScore;
+// Patch: show stem after score
+function toonStemSectie(naam) {
+  const wrap = document.getElementById('stem-wrap');
+  const btns = document.getElementById('stem-btns');
+  const res = document.getElementById('stem-resultaat');
+  if (!wrap) return;
+  wrap.style.display = 'block';
+  document.getElementById('stem-vraag').textContent = `Ben je het eens met de score van "${naam}"?`;
+  if (stemData[naam] && (stemData[naam].eens + stemData[naam].oneens) > 0) {
+    const d = stemData[naam];
+    const total = d.eens + d.oneens;
+    btns.style.display = 'none';
+    res.style.display = 'block';
+    res.innerHTML = stemResultaatHTML(d.eens, d.oneens, Math.round(d.eens/total*100));
+  } else {
+    btns.style.display = 'flex';
+    res.style.display = 'none';
+  }
+}
+
+// ============================================================
+// VERGELIJKEN
+// ============================================================
+let vergSlots = { a: null, b: null };
+let vergActiefSlot = null;
+let vergChart = null;
+
+function focusVergZoek(slot) {
+  vergActiefSlot = slot;
+  const wrap = document.getElementById('verg-zoek-wrap');
+  wrap.style.display = 'block';
+  const input = document.getElementById('verg-zoek-input');
+  input.value = '';
+  input.placeholder = slot === 'a' ? 'Zoek koek A...' : 'Zoek koek B...';
+  input.focus();
+  document.getElementById('verg-zoek-dropdown').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('verg-zoek-input');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    const dd = document.getElementById('verg-zoek-dropdown');
+    if (q.length < 1) { dd.style.display = 'none'; return; }
+    const matches = koekDB.filter(k =>
+      k.naam.toLowerCase().includes(q) || k.merk.toLowerCase().includes(q)
+    ).slice(0, 8);
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(k =>
+      `<div class="verg-zoek-item" onclick="kiesVergKoek('${k.naam.replace(/'/g,"\'")}')">
+        <strong>${k.naam}</strong> <span style="color:#888780;font-size:12px;">${k.merk}</span>
+      </div>`
+    ).join('');
+    dd.style.display = 'block';
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#verg-zoek-wrap')) {
+      document.getElementById('verg-zoek-dropdown').style.display = 'none';
+    }
+  });
+});
+
+function kiesVergKoek(naam) {
+  const k = koekDB.find(k => k.naam === naam);
+  if (!k) return;
+  vergSlots[vergActiefSlot] = k;
+  renderVergSlot(vergActiefSlot, k);
+  document.getElementById('verg-zoek-wrap').style.display = 'none';
+  document.getElementById('verg-zoek-dropdown').style.display = 'none';
+  if (vergSlots.a && vergSlots.b) tekenVergGrafiek();
+}
+
+function renderVergSlot(slot, k) {
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt } = getNiveau(pct);
+  const wrap = document.getElementById('verg-slot-' + slot + '-wrap');
+  wrap.innerHTML = `<div class="verg-slot">
+    <div class="verg-slot-naam">${k.naam}</div>
+    <div style="font-size:12px;color:#888780;margin-bottom:6px;">${k.merk}</div>
+    <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};">${niveau} — ${pct}%</span>
+    <button class="verg-slot-clear" onclick="clearVergSlot('${slot}')">Wissen</button>
+  </div>`;
+}
+
+function clearVergSlot(slot) {
+  vergSlots[slot] = null;
+  const wrap = document.getElementById('verg-slot-' + slot + '-wrap');
+  const letter = slot.toUpperCase();
+  wrap.innerHTML = `<div class="verg-slot verg-slot-leeg" onclick="focusVergZoek('${slot}')">
+    <div class="verg-slot-leeg-icon">🍪</div>
+    <div class="verg-slot-leeg-txt">Kies koek ${letter}</div>
+  </div>`;
+  document.getElementById('verg-grafiek-wrap').style.display = 'none';
+}
+
+const SPIDER_LABELS = ['Lagen','Vulling','Coating','Smaak','Balans','Toevoegingen','Textuur','Ingrediënten'];
+const SPIDER_MAX =    [4,       3,        3,        4,      3,       3,             3,        3];
+
+function koekNaarSpider(k) {
+  return [
+    k.lagen, k.vulling, k.coating, k.smaak,
+    k.balans, k.toevoegingen, k.textuur, k.ingredienten
+  ].map((v, i) => Math.round((v / SPIDER_MAX[i]) * 100));
+}
+
+function tekenVergGrafiek() {
+  const wrap = document.getElementById('verg-grafiek-wrap');
+  wrap.style.display = 'block';
+
+  const a = vergSlots.a;
+  const b = vergSlots.b;
+  const valsA = koekNaarSpider(a);
+  const valsB = koekNaarSpider(b);
+  const rawA = berekenRaw(a), rawB = berekenRaw(b);
+  const pctA = Math.round((rawA/maxTotaal)*100);
+  const pctB = Math.round((rawB/maxTotaal)*100);
+  const { kleur: kleurA } = getNiveau(pctA);
+  const { kleur: kleurB } = getNiveau(pctB);
+
+  const ctx = document.getElementById('verg-canvas').getContext('2d');
+  if (vergChart) vergChart.destroy();
+  vergChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: SPIDER_LABELS,
+      datasets: [
+        {
+          label: a.naam,
+          data: valsA,
+          backgroundColor: kleurA + '22',
+          borderColor: kleurA,
+          borderWidth: 2,
+          pointBackgroundColor: kleurA,
+          pointRadius: 4,
+        },
+        {
+          label: b.naam,
+          data: valsB,
+          backgroundColor: kleurB + '22',
+          borderColor: kleurB,
+          borderWidth: 2,
+          pointBackgroundColor: kleurB,
+          pointRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: 'rgba(0,0,0,0.07)' },
+          pointLabels: { font: { size: 12 }, color: '#5F5E5A' },
+          angleLines: { color: 'rgba(0,0,0,0.07)' },
+        }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, color: '#1a1a18', boxWidth: 14 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } }
+      }
+    }
+  });
+
+  // Stats tabel
+  const statsWrap = document.getElementById('verg-stats');
+  const rows = SPIDER_LABELS.map((lbl, i) => {
+    const winnerA = valsA[i] > valsB[i];
+    const winnerB = valsB[i] > valsA[i];
+    return `<div class="verg-stat-rij">
+      <span class="verg-stat-val" style="color:${winnerA ? kleurA : '#888780'};">${valsA[i]}%</span>
+      <span class="verg-stat-label">${lbl}</span>
+      <span class="verg-stat-val" style="color:${winnerB ? kleurB : '#888780'};">${valsB[i]}%</span>
+    </div>`;
+  });
+  rows.push(`<div class="verg-stat-rij" style="border-top:1px solid rgba(0,0,0,0.1);padding-top:8px;margin-top:4px;">
+    <span class="verg-stat-val" style="font-size:15px;color:${kleurA};">${pctA}%</span>
+    <span class="verg-stat-label" style="font-weight:500;">Totaal</span>
+    <span class="verg-stat-val" style="font-size:15px;color:${kleurB};">${pctB}%</span>
+  </div>`);
+  statsWrap.innerHTML = `
+    <div style="font-size:12px;color:${kleurA};font-weight:500;text-align:center;padding:4px 0;">${a.naam}</div>
+    <div style="font-size:12px;color:${kleurB};font-weight:500;text-align:center;padding:4px 0;">${b.naam}</div>
+    ${rows.join('')}`;
+}
+
+function tekenSpider(canvasId, labels, vals, kleur, kleur2, vals2) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  const datasets = [{
+    label: 'Score',
+    data: vals,
+    backgroundColor: kleur + '22',
+    borderColor: kleur,
+    borderWidth: 2,
+    pointBackgroundColor: kleur,
+    pointRadius: 3,
+  }];
+  if (vals2) datasets.push({
+    label: 'Score B',
+    data: vals2,
+    backgroundColor: kleur2 + '22',
+    borderColor: kleur2,
+    borderWidth: 2,
+    pointBackgroundColor: kleur2,
+    pointRadius: 3,
+  });
+  new Chart(ctx, {
+    type: 'radar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: 'rgba(0,0,0,0.07)' }, pointLabels: { font: { size: 11 }, color: '#5F5E5A' }, angleLines: { color: 'rgba(0,0,0,0.07)' } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+
+
+
+// ============================================================
+// KOEK VAN DE DAG
+// ============================================================
+function getDagKoek() {
+  // Gebruik de datum als seed zodat elke dag dezelfde koek is
+  const now = new Date();
+  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  // Simpele deterministiche hash
+  let h = seed;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = (h >> 16) ^ h;
+  const idx = Math.abs(h) % koekDB.length;
+  return koekDB[idx];
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('dag_history') || '[]'); } catch(e) { return []; }
+}
+
+function saveHistory(k, pct, datumStr) {
+  let history = getHistory();
+  if (!history.find(h => h.datum === datumStr)) {
+    history.unshift({ datum: datumStr, naam: k.naam, merk: k.merk, pct });
+    if (history.length > 7) history = history.slice(0, 7);
+    localStorage.setItem('dag_history', JSON.stringify(history));
+  }
+}
+
+function getStreak() {
+  const history = getHistory();
+  if (!history.length) return 0;
+  const today = formatDatum(new Date());
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 30; i++) {
+    const str = formatDatum(d);
+    if (history.find(h => h.datum === str)) streak++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function formatDatum(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function formatDatumLeesbaar(str) {
+  const [y,m,d] = str.split('-');
+  const namen = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  return parseInt(d) + ' ' + namen[parseInt(m)-1];
+}
+
+function tijdTotMidnacht() {
+  const now = new Date();
+  const morgen = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const diff = morgen - now;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return h + 'u ' + m + 'm';
+}
+
+function renderDagKoek() {
+  const k = getDagKoek();
+  const raw = berekenRaw(k);
+  const pct = Math.round((raw / maxTotaal) * 100);
+  const { niveau, kleur, badgeBg, badgeTxt, tekst } = getNiveau(pct);
+
+  const now = new Date();
+  const datumStr = formatDatum(now);
+  const dagNamen = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  const maandNamen = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+  const datumLeesbaar = dagNamen[now.getDay()] + ' ' + now.getDate() + ' ' + maandNamen[now.getMonth()] + ' ' + now.getFullYear();
+
+  saveHistory(k, pct, datumStr);
+  const streak = getStreak();
+  const history = getHistory();
+
+  const spiderVals = koekNaarSpider(k);
+
+  // Stats
+  const aantalIng = ['—','1–4','5–8','9–12','13+'][k.aantalIng] || '—';
+  const prijsLabel = ['—','Goedkoop','Gemiddeld','Duur'][k.prijs] || '—';
+
+  // Stem data voor vandaag
+  const stemKey = 'dagstem_' + datumStr;
+  const dagStemData = JSON.parse(localStorage.getItem(stemKey) || '{"eens":0,"oneens":0,"gestemd":false}');
+
+  const historyHTML = history.length > 1 ? `
+    <div class="dag-history">
+      <div class="dag-history-titel">Afgelopen dagen</div>
+      ${history.slice(1).map(h => {
+        const { kleur: hKleur } = getNiveau(h.pct);
+        return `<div class="dag-history-rij">
+          <span class="dag-history-datum">${formatDatumLeesbaar(h.datum)}</span>
+          <span class="dag-history-naam">${h.naam}</span>
+          <span class="dag-history-score" style="color:${hKleur};">${h.pct}%</span>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+  document.getElementById('dag-inhoud').innerHTML = `
+    ${streak > 1 ? `<div class="dag-streak">
+      <span class="dag-streak-icon">🔥</span>
+      <div>
+        <div class="dag-streak-getal">${streak} dagen op rij</div>
+        <div class="dag-streak-txt">Je bekijkt de koek van de dag elke dag!</div>
+      </div>
+    </div>` : ''}
+
+    <div class="dag-hero">
+      <div class="dag-datum">📅 Koek van de dag — ${datumLeesbaar}</div>
+      <div class="dag-naam">${k.naam}</div>
+      <div class="dag-merk">${k.merk}</div>
+      <div class="dag-badge-rij">
+        <span class="verg-slot-badge" style="background:${badgeBg};color:${badgeTxt};padding:4px 12px;border-radius:6px;font-size:12px;">${niveau}</span>
+        <span class="dag-score-groot" style="color:${kleur};">${pct}%</span>
+      </div>
+      <div class="dag-baro"><div class="dag-baro-fill" style="width:${pct}%;background:${kleur};"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#888780;margin-bottom:10px;"><span>Simpel</span><span>Geavanceerd</span></div>
+      <div class="dag-beschrijving">${tekst}</div>
+      <div class="dag-stats">
+        <div class="dag-stat"><div class="dag-stat-label">Ingrediënten</div><div class="dag-stat-val">${aantalIng}</div></div>
+        <div class="dag-stat"><div class="dag-stat-label">Prijs</div><div class="dag-stat-val">${prijsLabel}</div></div>
+        <div class="dag-stat"><div class="dag-stat-label">Lagen</div><div class="dag-stat-val">${k.lagen}</div></div>
+      </div>
+    </div>
+
+    <div class="dag-spider-wrap">
+      <canvas id="dag-spider" height="240"></canvas>
+    </div>
+
+    <div class="stem-wrap" style="display:block;">
+      <div class="stem-vraag">Ben je het eens met de score van vandaag?</div>
+      <div id="dag-stem-btns" style="display:${dagStemData.gestemd ? 'none' : 'flex'};" class="stem-btns">
+        <button class="stem-btn" onclick="stemDag('eens','${datumStr}')">👍 Eens</button>
+        <button class="stem-btn" onclick="stemDag('oneens','${datumStr}')">👎 Oneens</button>
+      </div>
+      <div id="dag-stem-res" style="display:${dagStemData.gestemd ? 'block' : 'none'};">
+        ${dagStemData.gestemd ? stemResultaatHTML(dagStemData.eens, dagStemData.oneens, Math.round(dagStemData.eens/(dagStemData.eens+dagStemData.oneens||1)*100)) : ''}
+      </div>
+    </div>
+
+    <div class="dag-countdown">Nieuwe koek van de dag over ${tijdTotMidnacht()}</div>
+
+    ${historyHTML}
+  `;
+
+  setTimeout(() => {
+    tekenSpider('dag-spider', SPIDER_LABELS, spiderVals, kleur, null, null);
+  }, 50);
+}
+
+function stemDag(keuze, datumStr) {
+  const stemKey = 'dagstem_' + datumStr;
+  const data = JSON.parse(localStorage.getItem(stemKey) || '{"eens":0,"oneens":0,"gestemd":false}');
+  data[keuze]++;
+  data.gestemd = true;
+  localStorage.setItem(stemKey, JSON.stringify(data));
+  const total = data.eens + data.oneens;
+  const eensPct = Math.round((data.eens / total) * 100);
+  document.getElementById('dag-stem-btns').style.display = 'none';
+  const res = document.getElementById('dag-stem-res');
+  res.style.display = 'block';
+  res.innerHTML = stemResultaatHTML(data.eens, data.oneens, eensPct);
+}
+
+</script>
+</body>
+</html>
